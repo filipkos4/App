@@ -13,3 +13,4 @@ test -x "$out/Payload/Luma.app/Luma"
 (cd "$out" && zip -qry Luma.ipa Payload)
 mv "$out/Luma.ipa" Luma.ipa
 unzip -tq Luma.ipa
+unzip -Z1 Luma.ipa | grep 'Frameworks/MobileVLCKit.framework/MobileVLCKit$'

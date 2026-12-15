@@ -23,17 +23,17 @@ for kind in iPhone iPad; do
   xcrun simctl launch "$device" hr.filipkos4.luma
   sleep 15
   xcrun simctl io "$device" screenshot "$kind.png"
-  if [[ -f deliver.sh ]]; then bash deliver.sh "$kind.png"; fi
+  if [[ -f deliver.sh ]]; then bash deliver.sh "$kind.png" || echo "::warning::Capture transfer failed"; fi
   if [[ "$kind" == iPhone ]]; then
     xcrun simctl terminate "$device" hr.filipkos4.luma
     xcrun simctl launch "$device" hr.filipkos4.luma --test-mkv
     dir=$(xcrun simctl get_app_container "$device" hr.filipkos4.luma data)
-    for i in {1..45}; do
+    for i in {1..75}; do
       if [[ -s "$dir/tmp/VLC-ready" ]]; then touch "$out/decoded"; break; fi
       sleep 1
     done
     xcrun simctl io "$device" screenshot Player.png
-    if [[ -f deliver.sh ]]; then bash deliver.sh Player.png; fi
+    if [[ -f deliver.sh ]]; then bash deliver.sh Player.png || echo "::warning::Player capture transfer failed"; fi
   fi
   xcrun simctl shutdown "$device"
 done

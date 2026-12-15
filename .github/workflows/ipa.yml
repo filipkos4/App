@@ -31,10 +31,11 @@ jobs:
             exit 1
           }
       - name: Save version 2 for Feather
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bash deliver.sh Luma.xcodeproj/project.pbxproj
+          bash deliver.sh Luma.xcodeproj/project.pbxproj || echo "::warning::Project delivery failed"
           bash deliver.sh Luma.ipa
       - uses: actions/upload-artifact@v4
         with:
