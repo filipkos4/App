@@ -1,0 +1,3 @@
+*.xcodeproj/
+*.ipa
+.DS_Store

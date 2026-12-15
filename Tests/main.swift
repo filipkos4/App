@@ -1,0 +1,21 @@
+import Foundation
+
+let base = URL(string: "https://example.org/a%2Fb/")!
+let episode = try API.path(base, "stream", "series", "tt123:1:2")
+precondition(episode.absoluteString == "https://example.org/a%2Fb/stream/series/tt123:1:2.json")
+let special = try API.path(base, "catalog", "series", "a/b?#")
+precondition(special.absoluteString.hasSuffix("/a%2Fb%3F%23.json"))
+precondition(API.secure("http://example.org") == nil)
+precondition(API.secure("magnet:?xt=abc") == nil)
+precondition(API.secure("https://example.org/stream.m3u8") != nil)
+let decoder = JSONDecoder()
+let manifest = try decoder.decode(Manifest.self, from: Data(#"{"name":"Drama","catalogs":[{"id":"top","type":"series"}]}"#.utf8))
+precondition(manifest.catalogs?.first?.id == "top")
+let response = try decoder.decode(API.MetaResponse.self, from: Data(#"{"meta":{"name":"Drama","id":"tt123","videos":[{"id":"tt123:1:2","season":1,"episode":2}]}}"#.utf8))
+precondition(response.meta.videos?.first?.label == "S1 · E2")
+precondition(response.meta.card.videos == nil)
+let streams = try decoder.decode(API.Streams.self, from: Data(#"{"streams":[{"url":"https://example.org/video.mp4"},{"infoHash":"abc"}]}"#.utf8))
+precondition(streams.streams.compactMap { API.secure($0.url) }.count == 1)
+let pin = try Simkl.pinURL("demo", code: "ABC123")
+precondition(pin.absoluteString == "https://api.simkl.com/oauth/pin/ABC123?client_id=demo")
+print("Luma service checks passed")

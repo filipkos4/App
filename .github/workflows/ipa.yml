@@ -1,0 +1,29 @@
+name: Luma unsigned IPA
+on: [workflow_dispatch, push]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - run: command -v xcodegen || brew install xcodegen
+      - run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Luma-unsigned
+          path: Luma.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Xcode-project
+          path: Luma.xcodeproj
+      - run: bash screenshots.sh
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Screenshots
+          path: '*.png'
