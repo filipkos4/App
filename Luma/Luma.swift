@@ -52,7 +52,18 @@ struct Resume: Codable, Identifiable {
                 #else
                 Root()
                 #endif
-            }.environmentObject(library).preferredColorScheme(.dark).tint(.white)
+            }
+            #if DEBUG && targetEnvironment(simulator)
+            .onAppear {
+                if ProcessInfo.processInfo.arguments.contains("--catalog-test") {
+                    let catalogs = ["Series Search","Calendar videos","More Like This","Seasonal Chinese Dramas","Latest Korean Shows Aired"].enumerated().map {
+                        Catalog(type: "series", id: $0.offset == 3 ? "cn" : String($0.offset), name: $0.element)
+                    }
+                    library.addons = [Addon(id: URL(string:"https://fixture.invalid")!,manifest: Manifest(name:"AIOStreams",catalogs:catalogs))]
+                }
+            }
+            #endif
+            .environmentObject(library).preferredColorScheme(.dark).tint(.white)
                 .alert("Luma", isPresented: Binding(get: { library.notice != nil }, set: { if !$0 { library.notice = nil } })) {
                     Button("U redu") { library.notice = nil }
                 } message: { Text(library.notice ?? "") }
@@ -66,13 +77,13 @@ struct Root: View {
     private let tabs = [("Početna","house.fill"), ("Pretraga","magnifyingglass"), ("Biblioteka","rectangle.stack.fill")]
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .bottom) {
-                Color.night.ignoresSafeArea()
-                Group {
+            Group {
                     if section == 0 { Home(settings: $settings) }
                     else if section == 1 { Search() }
                     else { CollectionPage(settings: $settings) }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.night.ignoresSafeArea())
+            .safeAreaInset(edge: .bottom, spacing: 0) {
                 HStack(spacing: 2) {
                     ForEach(tabs.indices, id: \.self) { i in
                         Button { section = i } label: {
@@ -86,8 +97,8 @@ struct Root: View {
                     }
                 }.padding(5).frame(maxWidth: 375).background(.ultraThinMaterial, in: Capsule())
                     .overlay(Capsule().stroke(.white.opacity(0.14))).shadow(color: .black.opacity(0.35), radius: 15)
-                    .padding(.horizontal, 22).padding(.bottom, 6)
-                    .background(LinearGradient(colors: [.clear,.black.opacity(0.94)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+                    .padding(.horizontal, 22).padding(.vertical, 6).frame(maxWidth: .infinity)
+                    .background(Color.night.ignoresSafeArea(edges: .bottom))
             }.toolbar(.hidden, for: .navigationBar)
                 .sheet(isPresented: $settings) {
                     NavigationStack {
@@ -118,7 +129,7 @@ struct Art: View {
     var wide = false
     var body: some View {
         Color(white: 0.10).overlay {
-            if let index = Picks.posters.firstIndex(where: { $0.id == show.id }), !wide {
+            if show.poster == nil, let index = Picks.posters.firstIndex(where: { $0.id == show.id }), !wide {
                 GeometryReader { geo in
                     let w = geo.size.width
                     let h = geo.size.height
@@ -127,8 +138,8 @@ struct Art: View {
                         .offset(x: w/2 - scale * (CGFloat(index % 4) + 0.5)/4,
                                 y: h/2 - scale * (CGFloat(index / 4) + 0.5)/2)
                 }
-            } else if show.id == Picks.korea[0].id { Image("Snow").resizable().scaledToFill() }
-            else if show.id == Picks.china[2].id { Image("Moon").resizable().scaledToFill() }
+            } else if show.poster == nil && show.id == Picks.korea[0].id { Image("Snow").resizable().scaledToFill() }
+            else if show.poster == nil && show.id == Picks.china[2].id { Image("Moon").resizable().scaledToFill() }
             else {
                 AsyncImage(url: API.secure((wide ? show.background : nil) ?? show.poster ?? "https://images.metahub.space/poster/medium/\(show.id)/img")) { phase in
                     if let image = phase.image { image.resizable().scaledToFill() }
@@ -157,7 +168,7 @@ struct GridList: View {
         ScrollView {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 135, maximum: 195), spacing: 14)], spacing: 18) {
                 ForEach(shows) { Tile(show: $0) }
-            }.padding(20).padding(.bottom, 95)
+            }.padding(20).padding(.bottom, 18)
         }.background(Color.night).overlay {
             if shows.isEmpty { ContentUnavailableView("Nema rezultata", systemImage: "magnifyingglass", description: Text("Pokušaj pretražiti izvorni naziv serije.")) }
         }
@@ -171,7 +182,7 @@ struct Rail: View {
         let inset: CGFloat = size == .regular ? 38 : 20
         VStack(alignment: .leading, spacing: 13) {
             NavigationLink { GridList(shows: shows).navigationTitle(title) } label: {
-                HStack { Text(title).font(.title2.bold()); Image(systemName: "chevron.right").font(.subheadline.bold()).foregroundStyle(.secondary) }
+                HStack { Text(title).font(.title2.bold()).lineLimit(1).minimumScaleFactor(0.8); Image(systemName: "chevron.right").font(.subheadline.bold()).foregroundStyle(.secondary) }
             }.padding(.horizontal, inset)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 12) {
@@ -258,8 +269,9 @@ struct Home: View {
     @EnvironmentObject var library: Library
     var body: some View {
         GeometryReader { geo in
+            ScrollViewReader { reader in
             ScrollView {
-                VStack(spacing: 0) {
+                LazyVStack(spacing: 0) {
                     TabView(selection: $page) {
                         Spotlight(show: Picks.korea[0], index: 0).tag(0)
                         Spotlight(show: Picks.china[2], index: 1).tag(1)
@@ -282,20 +294,99 @@ struct Home: View {
                             }.shadow(radius: 6).padding(.horizontal, 22).padding(.top, geo.safeAreaInsets.top + 6)
                         }
                     ContinueRail()
+                    if library.addons.contains(where: { $0.manifest.catalogs?.contains(where: { $0.browsable }) == true }) { CatalogShelves().padding(.top, 12).id("catalogs") }
                     Rail(title: page == 0 ? "Korejske drame" : "Kineske drame", shows: page == 0 ? Array(Picks.korea.dropFirst()) : Picks.china)
                     Rail(title: page == 0 ? "Kineske drame" : "Korejske drame", shows: page == 0 ? Picks.china : Picks.korea)
                     if !library.saved.isEmpty { Rail(title: "Moja lista", shows: library.saved) }
-                    ForEach(library.addons) { addon in
-                        ForEach((addon.manifest.catalogs ?? []).filter { $0.type == "series" }, id: \.id) { catalog in
-                            NavigationLink { CatalogPage(addon: addon, catalog: catalog) } label: {
-                                HStack { Text(catalog.name ?? catalog.id).font(.headline); Spacer(); Text(addon.manifest.name); Image(systemName: "chevron.right") }
-                                    .padding().background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
-                            }.padding(.horizontal).padding(.bottom, 10)
-                        }
+                }.padding(.bottom, 22)
+            }.scrollIndicators(.hidden)
+            #if DEBUG && targetEnvironment(simulator)
+                .task {
+                    if ProcessInfo.processInfo.arguments.contains("--catalog-test") {
+                        try? await Task.sleep(for: .seconds(2))
+                        reader.scrollTo("catalogs",anchor: .top)
                     }
-                }.padding(.bottom, 110)
-            }.scrollIndicators(.hidden).ignoresSafeArea(edges: .top)
+                }
+            #endif
+            }
+                .overlay(alignment: .top) {
+                    LinearGradient(colors: [.black.opacity(0.90),.black.opacity(0.64),.clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: geo.safeAreaInsets.top + 16).allowsHitTesting(false)
+                }.ignoresSafeArea(edges: .top)
         }
+    }
+}
+
+struct CatalogLink: Identifiable {
+    let addon: Addon
+    let catalog: Catalog
+    var id: String { addon.id.absoluteString + "#" + catalog.id }
+}
+struct CatalogShelves: View {
+    @EnvironmentObject var library: Library
+    @State private var rows: [CatalogLink] = []
+    @State private var content: [String: [Show]] = [:]
+    @State private var loading = false
+    @State private var more = 0
+    @State private var reload = 0
+    var links: [CatalogLink] {
+        library.addons.flatMap { addon in
+            (addon.manifest.catalogs ?? []).filter(\.browsable).map { CatalogLink(addon: addon, catalog: $0) }
+        }
+    }
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(rows) { link in
+                if let titles = content[link.id], !titles.isEmpty {
+                    Rail(title: link.catalog.displayTitle, shows: titles)
+                }
+            }
+            if loading { ProgressView().padding() }
+            else if more < links.count {
+                Button("Prikaži još kolekcija") { reload += 1 }.font(.subheadline.bold()).padding()
+            } else if rows.isEmpty && !links.isEmpty {
+                Button("Ponovno učitaj kolekcije") { more = 0; reload += 1 }.font(.subheadline).padding()
+            }
+        }.task(id: reload) { await load() }
+            .onChange(of: links.map(\.id)) { _,_ in more = 0; reload += 1 }
+    }
+    @MainActor private func load() async {
+        let catalogs = links
+        if more > catalogs.count { more = 0 }
+        if more == 0 { rows = []; content = [:] }
+        loading = true
+        let end = min(more + 6,catalogs.count)
+        var known = Set(content.values.flatMap { $0.prefix(4).map(\.id) })
+        while more < end {
+            let batch = Array(catalogs[more..<min(end,more + 2)])
+            await withTaskGroup(of: (String,[Show]).self) { group in
+                for link in batch {
+                    group.addTask {
+                        #if DEBUG && targetEnvironment(simulator)
+                        if link.addon.id.host == "fixture.invalid" {
+                            return (link.id, link.catalog.id == "cn" ? Picks.china : Picks.korea)
+                        }
+                        #endif
+                        let titles = try? await API.catalog(link.addon.id, id: link.catalog.id)
+                        return (link.id, titles ?? [])
+                    }
+                }
+                var loaded: [String:[Show]] = [:]
+                for await (key, values) in group { loaded[key] = values }
+                guard !Task.isCancelled else { return }
+                for link in batch {
+                    guard let items = loaded[link.id], !items.isEmpty, content[link.id] == nil else { continue }
+                    let fresh = items.filter { !known.contains($0.id) }
+                    guard !fresh.isEmpty else { continue }
+                    content[link.id] = fresh + items.filter { known.contains($0.id) }
+                    known.formUnion(fresh.prefix(4).map(\.id))
+                    rows.append(link)
+                }
+            }
+            if Task.isCancelled { return }
+            more += batch.count
+        }
+        loading = false
     }
 }
 struct CollectionPage: View {
@@ -314,28 +405,19 @@ struct CollectionPage: View {
                     ContentUnavailableView("Spremi za poslije", systemImage: "plus.circle", description: Text("Dodirni + uz seriju i pronađi je ovdje."))
                 } else { Rail(title: "Moja lista", shows: library.saved) }
                 Rail(title: "Otkrij nešto novo", shows: [Picks.china[1], Picks.korea[2], Picks.korea[4], Picks.china[0]])
-            }.padding(.bottom, 110)
+            }.padding(.bottom, 18)
         }
     }
 }
-struct CatalogPage: View {
-    let addon: Addon
-    let catalog: Catalog
-    @State private var results: [Show]?
-    @State private var failed = false
-    var body: some View {
-        Group {
-            if let results { GridList(shows: results) }
-            else if failed { ContentUnavailableView("Katalog nije dostupan", systemImage: "wifi.exclamationmark") }
-            else { ProgressView() }
-        }.navigationTitle(catalog.name ?? catalog.id).task {
-            do { results = try await API.catalog(addon.id, id: catalog.id) }
-            catch { failed = true }
-        }
-    }
-}
-
 struct Search: View {
+    @EnvironmentObject var library: Library
+    @State private var selected = ""
+    var engines: [CatalogLink] {
+        library.addons.compactMap { addon in
+            guard let item = addon.manifest.catalogs?.first(where: { $0.type == "series" && $0.isSearch }) else { return nil }
+            return CatalogLink(addon: addon,catalog: item)
+        }
+    }
     @State private var query = ""
     @State private var results = [Show]()
     @State private var busy = false
@@ -343,7 +425,16 @@ struct Search: View {
     @FocusState private var typing: Bool
     var body: some View {
         VStack(alignment: .leading) {
-            Text("Pretraži").font(.largeTitle.bold()).padding(.horizontal, 20)
+            HStack {
+                Text("Pretraži").font(.largeTitle.bold())
+                Spacer()
+                if !engines.isEmpty {
+                    Picker("Izvor",selection: $selected) {
+                        Text("Cinemeta").tag("")
+                        ForEach(engines) { link in Text(link.addon.manifest.name).tag(link.id) }
+                    }.pickerStyle(.menu)
+                }
+            }.padding(.horizontal,20)
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Naslov serije", text: $query).focused($typing).autocorrectionDisabled().submitLabel(.search)
@@ -360,19 +451,20 @@ struct Search: View {
                         }
                     }.padding(20)
                     Rail(title: "Za tvoju večer", shows: [Picks.china[0], Picks.korea[3], Picks.china[3], Picks.korea[4]])
-                }.padding(.bottom, 85)
+                }.padding(.bottom, 12)
             }
             else if busy { ProgressView().frame(maxWidth: .infinity,maxHeight: .infinity) }
-            else if failed { ContentUnavailableView("Cinemeta nije dostupna", systemImage: "wifi.exclamationmark") }
+            else if failed { ContentUnavailableView("Pretraga nije dostupna", systemImage: "wifi.exclamationmark") }
             else { GridList(shows: results) }
-        }.task(id: query) {
+        }.task(id: [query,selected]) {
                 let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
                 failed = false
                 guard text.count >= 2 else { results = []; busy = false; return }
                 busy = true
                 do {
                     try await Task.sleep(for: .milliseconds(500))
-                    let list = try await API.catalog(API.cinema, id: "top", search: text)
+                    let engine = engines.first { $0.id == selected }
+                    let list = try await API.catalog(engine?.addon.id ?? API.cinema, id: engine?.catalog.id ?? "top", search: text)
                     try Task.checkCancellation()
                     results = list
                 } catch { if Task.isCancelled { return }; failed = true }

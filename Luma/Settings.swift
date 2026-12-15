@@ -21,7 +21,7 @@ struct SettingsPage: View {
                     .overlay(alignment: .bottomLeading) {
                         VStack(alignment: .leading) {
                             Text("luma").font(.system(size: 32, weight: .heavy, design: .rounded)).tracking(-1.7)
-                            Text("2.0    •    MobileVLCKit").font(.caption.weight(.medium))
+                            Text("2.1    •    MobileVLCKit").font(.caption.weight(.medium))
                         }.padding()
                     }.clipped().listRowInsets(EdgeInsets())
             }

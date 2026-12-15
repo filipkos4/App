@@ -10,7 +10,7 @@ on:
       - 'build.sh'
       - 'screenshots.sh'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-15-intel
@@ -40,8 +40,10 @@ jobs:
         with:
           name: Xcode-project
           path: Luma.xcodeproj
+      - run: bash deliver.sh Luma.ipa Luma.xcodeproj/project.pbxproj
+        continue-on-error: true
       - run: bash screenshots.sh
-        timeout-minutes: 25
+        timeout-minutes: 35
       - uses: actions/upload-artifact@v4
         if: always()
         with:

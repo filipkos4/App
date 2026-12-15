@@ -26,6 +26,29 @@ struct Show: Codable, Identifiable {
 struct Catalog: Codable {
     let type, id: String
     let name: String?
+    struct Extra: Codable { let name: String; let isRequired: Bool? }
+    var extra: [Extra]?
+    var extraRequired: [String]?
+    var title: String { name ?? id }
+    var isSearch: Bool {
+        (extra ?? []).contains { $0.name == "search" } || (extraRequired ?? []).contains("search") || title.lowercased().contains("search")
+    }
+    var browsable: Bool {
+        guard type == "series", (extraRequired ?? []).isEmpty,
+              !(extra ?? []).contains(where: { $0.isRequired == true }) else { return false }
+        let text = title.lowercased()
+        return !["search","calendar","more like this","recommendations for","similar to"].contains { text.contains($0) }
+    }
+    var displayTitle: String {
+        switch title.lowercased() {
+        case "seasonal chinese dramas": return "Kina ove sezone"
+        case "chinese dramas (2025-forever)": return "Kineske drame od 2025."
+        case "latest chinese drama": return "Novo iz Kine"
+        case "latest korean shows aired": return "Nove epizode iz Koreje"
+        case "korean dramas (2025-forever)": return "Korejske drame od 2025."
+        default: return title
+        }
+    }
 }
 struct Manifest: Codable {
     let name: String
@@ -85,7 +108,21 @@ enum API {
         guard let url = c.url else { throw URLError(.badURL) }
         return url
     }
-    struct ListResponse: Decodable { let metas: [Show] }
+    struct ListResponse: Decodable {
+        let metas: [Show]
+        private struct Entry: Decodable {
+            let item: Show?
+            init(from decoder: Decoder) throws { item = try? Show(from: decoder) }
+        }
+        private enum CodingKeys: String, CodingKey { case metas }
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            var seen = Set<String>()
+            metas = try container.decode([Entry].self, forKey: .metas).compactMap(\.item).filter {
+                !$0.id.isEmpty && !$0.name.isEmpty && seen.insert($0.id).inserted
+            }
+        }
+    }
     struct MetaResponse: Decodable { let meta: Show }
     struct Streams: Decodable { let streams: [Stream] }
     static func catalog(_ base: URL, id: String, search: String? = nil) async throws -> [Show] {

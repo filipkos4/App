@@ -26,6 +26,11 @@ for kind in iPhone iPad; do
   if [[ -f deliver.sh ]]; then bash deliver.sh "$kind.png" || echo "::warning::Capture transfer failed"; fi
   if [[ "$kind" == iPhone ]]; then
     xcrun simctl terminate "$device" hr.filipkos4.luma
+    xcrun simctl launch "$device" hr.filipkos4.luma --catalog-test
+    sleep 10
+    xcrun simctl io "$device" screenshot Catalogs.png
+    if [[ -f deliver.sh ]]; then bash deliver.sh Catalogs.png; fi
+    xcrun simctl terminate "$device" hr.filipkos4.luma
     xcrun simctl launch "$device" hr.filipkos4.luma --test-mkv
     dir=$(xcrun simctl get_app_container "$device" hr.filipkos4.luma data)
     for i in {1..75}; do
