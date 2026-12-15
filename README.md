@@ -1,27 +1,27 @@
-# Luma 🌙
+# Luma 2.0
 
-Osobna aplikacija za serije za iPhone i iPad s iOS-om 17 ili novijim. SwiftUI, AVKit i Keychain. Bez uključenih videoizvora i bez vlastitog poslužitelja.
+Osobna aplikacija za korejske i kineske serije za iOS i iPadOS 17+. SwiftUI, MobileVLCKit i Keychain. Bez uključenih izvora za streaming ili vlastitog poslužitelja.
 
-[Preuzmi Luma 1.0 za Feather](https://raw.githubusercontent.com/filipkos4/App/ios-build-v1/Luma.ipa) · [GitHub Actions](https://github.com/filipkos4/App/actions/workflows/ipa.yml)
+[Preuzmi Luma 2.0 za Feather](https://raw.githubusercontent.com/filipkos4/App/ios-build-v2/Luma.ipa) · [GitHub Actions](https://github.com/filipkos4/App/actions/workflows/ipa.yml) · [Arhiva 1.0](https://github.com/filipkos4/App/tree/ios-build-v1)
 
-Potvrđena izrada u Xcodeu 16.4 za iPhoneOS, ARM64, oba tipa uređaja. SHA-256 datoteke Luma.ipa za verziju 1.0 je `bfa7655abfeb7f0a9d9175ed6701ea08ec69e0e80f58509f2a373685fbc5cb09`. Izravno preuzeti IPA ne raspakiravaj.
+## Instalacija
 
-## Nepotpisani IPA
+Preuzmi IPA, otvori ga u Featheru i potpiši vlastitim certifikatom s odgovarajućim provisioning profilom. Pri nadogradnji koristi isti Team i Bundle ID radi pristupa Keychainu. IPA izravno s poveznice ne treba raspakirati. Artefakt Luma-unsigned iz GitHub Actionsa je ZIP koji treba raspakirati jednom.
 
-1. Projekt je na GitHubu. Za novu izradu GitHub Actions mora biti omogućen.
-2. Nakon pusha otvori **Actions → Luma unsigned IPA**. Postupak se može pokrenuti i preko **Run workflow**.
-3. Nakon uspješne izrade preuzmi **Artifacts → Luma-unsigned**. U Datotekama raspakiraj ZIP samo jednom i uvezi **Luma.ipa** u Feather.
-4. Odaberi svoj certifikat i odgovarajući provisioning profil, potpiši i instaliraj. Za sljedeće verzije koristi isti Team i Bundle ID radi pristupa Keychainu. Sama nepotpisana datoteka ne može se instalirati.
+## Gledanje
 
-Lokalno na Macu s Xcodeom 16 ili novijim i XcodeGenom pokreni `bash build.sh`. Za simulator izravno otvori Luma.xcodeproj. Nakon promjene popisa datoteka ili project.yml pokreni `xcodegen generate`.
-
-## Prva uporaba
-
-- U **Postavke → Stremio dodaci** zalijepi pouzdani HTTPS ili stremio:// URL koji završava s /manifest.json. Koristi samo ovlaštene izvore. Konfiguracija u putanji je podržana, parametri iza manifest.json nisu.
-- Pretraživanje koristi Cinemetu. Naslovnice koristi iz metapodataka ili s MetaHuba. Dodaci mogu pružiti prvu stranicu kataloga serija bez obaveznih filtara, metapodatke i streamove. Nema prijave u Stremio račun, P2P-a, pretvaranja kodeka, vanjskih titlova, posebnih HTTP zaglavlja ni integracije za DRM licence. Izravni URL nije jamstvo kompatibilnosti. Preporuka je HLS ili MP4 s H.264/HEVC i AAC zvukom.
+- Otvori zupčanik na početnom zaslonu. U **Stremio dodaci** zalijepi pouzdani HTTPS ili stremio:// URL koji završava s /manifest.json. Koristi samo ovlaštene izvore. Konfiguracija u putanji je podržana, parametri iza manifest.json nisu.
+- Povuci naslovnu sliku ulijevo za drugu preporuku. Plus sprema seriju u biblioteku. Odaberi seriju, epizodu i izvor. Slike odabranih preporuka ilustrativne su i generirane za aplikaciju. Pretraga koristi Cinemetu, a rezultati koriste postere iz metapodataka ili s MetaHuba.
+- Podržana je prva stranica kataloga serija bez obaveznih filtara, metapodaci i izravni HTTPS streamovi. Nema prijave u Stremio račun, P2P-a, posebnih HTTP zaglavlja ni integracije za DRM licence. Format spremnika i kodeci utječu na reprodukciju.
+- Dodir videa prikazuje kontrole. U izborniku reprodukcije promijeni brzinu, zvuk i titlove ili uvezi lokalnu SRT, VTT, SSA ili ASS datoteku. Pomak titla podešava se u koracima od 250 ms. Položaj se sprema za video poznatog trajanja. Štednja baterije usporava osvježavanje kontrola i za podržane prilagodljive izvore traži najviše 720p. Stvarna potrošnja ovisi o uređaju i kodeku.
 - Za Simkl registriraj osobnu aplikaciju preko poveznice u postavkama. Unesi **Client ID**, zatraži PIN i potvrdi ga na Simklu. Ne unosi client secret. Token i dodaci spremaju se u Keychain. Slanje povijesti je jednosmjerno za nove dovršene epizode s IMDb ID-om. Nema uvoza ni automatskog ponavljanja neuspjelih slanja. Za ponovni pokušaj označi epizodu nepogledanom pa ponovno pogledanom.
-- Lista, položaj i povijest ostaju lokalno. Štednja baterije uključena je prema zadanim postavkama. AVPlayer sam bira dostupnu kvalitetu. Nema automatskih najava ni reprodukcije u pozadini.
 
-## Provjera
+## Razvoj i provjera
 
-Pokreni `swiftc Luma/Services.swift Tests/main.swift -o /tmp/luma-test && /tmp/luma-test` za lokalne primjere protokola. Izrada IPA-a pokreće isti test. Na uređaju provjeri oba smjera rotacije, iPad Split View, povratak nakon zaključavanja, nastavak nakon zatvaranja, promjenu titlova i pojavu dovršene epizode u Simklu. Za usporedbu potrošnje koristi isti HLS izvor i istu svjetlinu uz Instruments Power Profiler.
+Na Macu otvori Luma.xcodeproj. Xcode će preuzeti paket MobileVLCKit. Za novu nepotpisanu izradu pokreni `bash build.sh` s Xcodeom i XcodeGenom. Nakon promjene popisa datoteka ili project.yml pokreni `xcodegen generate`. GitHub Actions pokreće provjere, gradi IPA i pokreće simulatore. Otvori **Actions → Luma unsigned IPA → Run workflow** za ručnu izradu. Na fizičkom uređaju provjeri potpisivanje, stvarne izvore, Simkl, zvuk i potrošnju baterije.
+
+`swiftc Luma/Services.swift Tests/main.swift -o /tmp/luma-test && /tmp/luma-test` provjerava lokalne primjere protokola. `bash screenshots.sh` na Macu koristi simulator, snima iPhone i iPad i provjerava prikazuje li VLC lokalni testni MKV. Sintetički uzorak u Tests napravljen je alatom FFmpeg i nije dio IPA-a.
+
+## Licence
+
+MobileVLCKit 3.7.3 © Pierre d'Herbemont i VideoLAN, [LGPL 2.1 ili novija](Licenses/MobileVLCKit.txt). [Izvorni kod VLCKita](https://code.videolan.org/videolan/VLCKit) · [Swift paket](https://github.com/MobileVLCKit-SPM/MobileVLCKit-SPM/tree/07cd8b5510b95d8d0ff559966139df3deb1fad2d). Za povezivanje izmijenjene biblioteke zamijeni ovisnost u project.yml i ponovno izgradi aplikaciju.

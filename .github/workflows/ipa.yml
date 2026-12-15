@@ -10,7 +10,7 @@ on:
       - 'build.sh'
       - 'screenshots.sh'
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: macos-15-intel
@@ -30,13 +30,6 @@ jobs:
             grep -iE "error:|failed to|undefined symbols" "$RUNNER_TEMP/build.log" | head -15 | cut -c1-400 | sed 's/^/::error::/' || true
             exit 1
           }
-      - name: Save version 2 for Feather
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          bash deliver.sh Luma.xcodeproj/project.pbxproj || echo "::warning::Project delivery failed"
-          bash deliver.sh Luma.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: Luma-unsigned
@@ -49,8 +42,6 @@ jobs:
           path: Luma.xcodeproj
       - run: bash screenshots.sh
         timeout-minutes: 25
-        env:
-          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
