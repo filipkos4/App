@@ -1,7 +1,16 @@
 name: Luma unsigned IPA
-on: [push]
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Luma/**'
+      - 'Tests/**'
+      - 'project.yml'
+      - 'build.sh'
+      - 'screenshots.sh'
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: macos-15-intel
@@ -26,14 +35,6 @@ jobs:
         with:
           name: Xcode-project
           path: Luma.xcodeproj
-      - name: Save project and IPA
-        if: github.ref == 'refs/heads/main'
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          bash deliver.sh Luma.xcodeproj/project.pbxproj
-          bash deliver.sh Luma.ipa
       - run: bash screenshots.sh
         timeout-minutes: 14
       - uses: actions/upload-artifact@v4
@@ -41,11 +42,3 @@ jobs:
         with:
           name: Screenshots
           path: '*.png'
-      - name: Save screenshots
-        if: always() && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          for f in iPhone.png iPad.png; do
-            if test -f "$f"; then bash deliver.sh "$f"; fi
-          done

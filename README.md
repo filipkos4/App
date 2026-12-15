@@ -2,6 +2,10 @@
 
 Osobna aplikacija za serije za iPhone i iPad s iOS-om 17 ili novijim. SwiftUI, AVKit i Keychain. Bez uključenih videoizvora i bez vlastitog poslužitelja.
 
+[Preuzmi Luma 1.0 za Feather](https://raw.githubusercontent.com/filipkos4/App/ios-build-v1/Luma.ipa) · [GitHub Actions](https://github.com/filipkos4/App/actions/workflows/ipa.yml)
+
+Potvrđena izrada u Xcodeu 16.4 za iPhoneOS, ARM64, oba tipa uređaja. SHA-256 datoteke Luma.ipa za verziju 1.0 je `bfa7655abfeb7f0a9d9175ed6701ea08ec69e0e80f58509f2a373685fbc5cb09`. Izravno preuzeti IPA ne raspakiravaj.
+
 ## Nepotpisani IPA
 
 1. Projekt je na GitHubu. Za novu izradu GitHub Actions mora biti omogućen.
@@ -9,7 +13,7 @@ Osobna aplikacija za serije za iPhone i iPad s iOS-om 17 ili novijim. SwiftUI, A
 3. Nakon uspješne izrade preuzmi **Artifacts → Luma-unsigned**. U Datotekama raspakiraj ZIP samo jednom i uvezi **Luma.ipa** u Feather.
 4. Odaberi svoj certifikat i odgovarajući provisioning profil, potpiši i instaliraj. Za sljedeće verzije koristi isti Team i Bundle ID radi pristupa Keychainu. Sama nepotpisana datoteka ne može se instalirati.
 
-Lokalno na Macu s Xcodeom 16 ili novijim i XcodeGenom pokreni `bash build.sh`. Za simulator pokreni `xcodegen generate` i otvori Luma.xcodeproj.
+Lokalno na Macu s Xcodeom 16 ili novijim i XcodeGenom pokreni `bash build.sh`. Za simulator izravno otvori Luma.xcodeproj. Nakon promjene popisa datoteka ili project.yml pokreni `xcodegen generate`.
 
 ## Prva uporaba
 
