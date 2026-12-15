@@ -7,8 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		23AE47B738853110F72C0580 /* MobileVLCKit in Frameworks */ = {isa = PBXBuildFile; productRef = 08D4518FD4CF513E1F89B28F /* MobileVLCKit */; };
 		2E17368994AA57167BE71D28 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CE47B2CD78600E8891E874C3 /* Assets.xcassets */; };
 		3EACF878E3E182158375B4DD /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67E4EB86FFFAB49F392B82DE /* Player.swift */; };
+		693C7D70C8878E8A42F3BC68 /* Engine.m in Sources */ = {isa = PBXBuildFile; fileRef = FEBA8CF40891685A94AAAD1B /* Engine.m */; };
 		6D866CCCB9F13905F639A9E6 /* Luma.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9927DC15CCC8C4AF751DF8 /* Luma.swift */; };
 		A02025839FAEB6637DE0DDE3 /* Services.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E2B9A23188C0362A4024A8 /* Services.swift */; };
 		AE0C811F9853FB292C1C4D92 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1578F1A3A64DDE271675167F /* Settings.swift */; };
@@ -21,13 +23,28 @@
 		93E2B9A23188C0362A4024A8 /* Services.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Services.swift; sourceTree = "<group>"; };
 		CE47B2CD78600E8891E874C3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DF8C531E464C9C4EDE2648C6 /* Luma.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Luma.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E68694768D4E6023DC26C6B9 /* Engine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Engine.h; sourceTree = "<group>"; };
+		FEBA8CF40891685A94AAAD1B /* Engine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Engine.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		94D6F6F04126826503BA1E53 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				23AE47B738853110F72C0580 /* MobileVLCKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		56B965F3366E62652474AD8C /* Luma */ = {
 			isa = PBXGroup;
 			children = (
 				CE47B2CD78600E8891E874C3 /* Assets.xcassets */,
+				E68694768D4E6023DC26C6B9 /* Engine.h */,
+				FEBA8CF40891685A94AAAD1B /* Engine.m */,
 				1C9927DC15CCC8C4AF751DF8 /* Luma.swift */,
 				67E4EB86FFFAB49F392B82DE /* Player.swift */,
 				93E2B9A23188C0362A4024A8 /* Services.swift */,
@@ -61,6 +78,7 @@
 			buildPhases = (
 				71162CE529E90DAEDA4BB5A5 /* Sources */,
 				988CDDC80A2A68B4C03DF20F /* Resources */,
+				94D6F6F04126826503BA1E53 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -68,6 +86,7 @@
 			);
 			name = Luma;
 			packageProductDependencies = (
+				08D4518FD4CF513E1F89B28F /* MobileVLCKit */,
 			);
 			productName = Luma;
 			productReference = DF8C531E464C9C4EDE2648C6 /* Luma.app */;
@@ -93,6 +112,9 @@
 			);
 			mainGroup = 751CBF99010567D043B5DA42;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				B339547B9BD5A0647DA9F129 /* XCRemoteSwiftPackageReference "MobileVLCKit-SPM" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 90CFB4B53B5F9EF91D718FC2 /* Products */;
 			projectDirPath = "";
@@ -119,6 +141,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				693C7D70C8878E8A42F3BC68 /* Engine.m in Sources */,
 				6D866CCCB9F13905F639A9E6 /* Luma.swift in Sources */,
 				3EACF878E3E182158375B4DD /* Player.swift in Sources */,
 				A02025839FAEB6637DE0DDE3 /* Services.swift in Sources */,
@@ -134,7 +157,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -144,9 +167,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = hr.filipkos4.luma;
 				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = Luma/Engine.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -274,7 +298,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -284,9 +308,10 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = hr.filipkos4.luma;
 				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = Luma/Engine.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -314,6 +339,25 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		B339547B9BD5A0647DA9F129 /* XCRemoteSwiftPackageReference "MobileVLCKit-SPM" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/MobileVLCKit-SPM/MobileVLCKit-SPM.git";
+			requirement = {
+				kind = revision;
+				revision = 07cd8b5510b95d8d0ff559966139df3deb1fad2d;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		08D4518FD4CF513E1F89B28F /* MobileVLCKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B339547B9BD5A0647DA9F129 /* XCRemoteSwiftPackageReference "MobileVLCKit-SPM" */;
+			productName = MobileVLCKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = AACE5AD3943208FFB6B19277 /* Project object */;
 }
