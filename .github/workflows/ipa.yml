@@ -10,7 +10,7 @@ on:
       - 'build.sh'
       - 'screenshots.sh'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-15-intel
@@ -24,7 +24,18 @@ jobs:
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip" | shasum -a 256 -c -
           unzip -q xcodegen.zip
           echo "$PWD/xcodegen/bin" >> "$GITHUB_PATH"
-      - run: bash build.sh
+      - run: |
+          set -o pipefail
+          bash build.sh 2>&1 | tee "$RUNNER_TEMP/build.log" || {
+            grep -iE "error:|failed to|undefined symbols" "$RUNNER_TEMP/build.log" | head -15 | cut -c1-400 | sed 's/^/::error::/' || true
+            exit 1
+          }
+      - name: Save version 2 for Feather
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash deliver.sh Luma.xcodeproj/project.pbxproj
+          bash deliver.sh Luma.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: Luma-unsigned
@@ -36,7 +47,9 @@ jobs:
           name: Xcode-project
           path: Luma.xcodeproj
       - run: bash screenshots.sh
-        timeout-minutes: 14
+        timeout-minutes: 25
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

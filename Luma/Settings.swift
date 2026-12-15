@@ -2,7 +2,7 @@ import SwiftUI
 
 struct SettingsPage: View {
     @EnvironmentObject var library: Library
-    @AppStorage("limit") private var limit = 0
+    @AppStorage("skip") private var skip = 10
     @AppStorage("eco") private var eco = true
     @AppStorage("resume") private var resume = true
     @AppStorage("subtitle") private var subtitle = ""
@@ -16,10 +16,20 @@ struct SettingsPage: View {
     var body: some View {
         Form {
             Section {
+                Image("Moon").resizable().scaledToFill().frame(height: 144)
+                    .overlay(LinearGradient(colors: [.clear,.black.opacity(0.9)], startPoint: .top, endPoint: .bottom))
+                    .overlay(alignment: .bottomLeading) {
+                        VStack(alignment: .leading) {
+                            Text("luma").font(.system(size: 32, weight: .heavy, design: .rounded)).tracking(-1.7)
+                            Text("2.0    •    MobileVLCKit").font(.caption.weight(.medium))
+                        }.padding()
+                    }.clipped().listRowInsets(EdgeInsets())
+            }
+
+            Section {
                 Toggle("Štednja baterije", isOn: $eco)
-                Picker("HLS protok", selection: $limit) {
-                    Text("Automatski").tag(0)
-                    ForEach([1200, 2500, 5000, 10000], id: \.self) { Text("\($0) kb/s").tag($0) }
+                Picker("Premotavanje", selection: $skip) {
+                    ForEach([10,15,30], id: \.self) { Text("\($0) sekundi").tag($0) }
                 }
                 Toggle("Zapamti položaj", isOn: $resume)
                 Picker("Ugrađeni titlovi", selection: $subtitle) {
@@ -30,7 +40,7 @@ struct SettingsPage: View {
                     Text("Bosanski").tag("bs")
                 }
             } header: { Text("Reprodukcija") } footer: {
-                Text("Štednja ili iOS mod niske potrošnje traži najviše 720p i 2500 kb/s na prilagodljivim HLS izvorima. Dostupni jezici ovise o izvoru.")
+                Text("Štednja smanjuje učestalost osvježavanja kontrola i traži do 720p na podržanim prilagodljivim izvorima. Vanjske titlove dodaj tijekom gledanja.")
             }
             Section {
                 ForEach(library.addons) { addon in
@@ -80,7 +90,7 @@ struct SettingsPage: View {
             Section {
                 Button("Izbriši lokalnu povijest", role: .destructive) { confirm = true }
             }
-        }.navigationTitle("Postavke")
+        }.scrollContentBackground(.hidden).background(Color.night).tint(.blue).navigationTitle("Postavke")
             .confirmationDialog("Izbrisati napredak i pogledane epizode?", isPresented: $confirm) {
                 Button("Izbriši", role: .destructive) { library.recent = []; library.watched = [] }
             }

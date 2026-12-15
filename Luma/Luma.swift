@@ -1,8 +1,8 @@
 import SwiftUI
 
 extension Color {
-    static let peach = Color(red: 1, green: 0.74, blue: 0.61)
-    static let night = Color(red: 0.064, green: 0.048, blue: 0.089)
+    static let peach = Color.white
+    static let night = Color(white: 0.035)
 }
 struct Resume: Codable, Identifiable {
     let show: Show
@@ -44,36 +44,98 @@ struct Resume: Codable, Identifiable {
     @StateObject private var library = Library()
     var body: some Scene {
         WindowGroup {
-            TabView {
-                NavigationStack { Home() }.tabItem { Label("Otkrij", systemImage: "moon.stars.fill") }
-                NavigationStack { Search() }.tabItem { Label("Pretraži", systemImage: "magnifyingglass") }
-                NavigationStack {
-                    GridList(shows: library.saved).navigationTitle("Moja lista")
-                }.tabItem { Label("Moja lista", systemImage: "bookmark.fill") }
-                NavigationStack { SettingsPage() }.tabItem { Label("Postavke", systemImage: "slider.horizontal.3") }
-            }
-            .environmentObject(library).tint(.peach).preferredColorScheme(.dark)
-            .alert("Luma", isPresented: Binding(get: { library.notice != nil }, set: { if !$0 { library.notice = nil } })) {
-                Button("U redu") { library.notice = nil }
-            } message: { Text(library.notice ?? "") }
+            Group {
+                #if DEBUG && targetEnvironment(simulator)
+                if ProcessInfo.processInfo.arguments.contains("--test-mkv"), let url = Bundle.main.url(forResource: "sample", withExtension: "mkv") {
+                    Playback(url: url, show: Picks.korea[0], episode: Episode(id: "test", title: nil, season: 1, episode: 1))
+                } else { Root() }
+                #else
+                Root()
+                #endif
+            }.environmentObject(library).preferredColorScheme(.dark).tint(.white)
+                .alert("Luma", isPresented: Binding(get: { library.notice != nil }, set: { if !$0 { library.notice = nil } })) {
+                    Button("U redu") { library.notice = nil }
+                } message: { Text(library.notice ?? "") }
         }
     }
+}
+
+struct Root: View {
+    @State private var section = 0
+    @State private var settings = false
+    private let tabs = [("Početna","house.fill"), ("Pretraga","magnifyingglass"), ("Biblioteka","rectangle.stack.fill")]
+    var body: some View {
+        NavigationStack {
+            ZStack(alignment: .bottom) {
+                Color.night.ignoresSafeArea()
+                Group {
+                    if section == 0 { Home(settings: $settings) }
+                    else if section == 1 { Search() }
+                    else { CollectionPage(settings: $settings) }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                HStack(spacing: 2) {
+                    ForEach(tabs.indices, id: \.self) { i in
+                        Button { section = i } label: {
+                            VStack(spacing: 4) {
+                                Image(systemName: tabs[i].1).font(.system(size: 19, weight: .semibold)).frame(height: 22)
+                                Text(tabs[i].0).font(.system(size: 11, weight: .semibold))
+                            }.frame(maxWidth: .infinity).frame(height: 53)
+                                .foregroundStyle(section == i ? .white : .white.opacity(0.65))
+                                .background(.white.opacity(section == i ? 0.14 : 0), in: Capsule())
+                        }.accessibilityAddTraits(section == i ? .isSelected : [])
+                    }
+                }.padding(5).frame(maxWidth: 375).background(.ultraThinMaterial, in: Capsule())
+                    .overlay(Capsule().stroke(.white.opacity(0.14))).shadow(color: .black.opacity(0.35), radius: 15)
+                    .padding(.horizontal, 22).padding(.bottom, 6)
+                    .background(LinearGradient(colors: [.clear,.black.opacity(0.94)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+            }.toolbar(.hidden, for: .navigationBar)
+                .sheet(isPresented: $settings) {
+                    NavigationStack {
+                        SettingsPage().toolbar { Button("Gotovo") { settings = false } }
+                    }.presentationDragIndicator(.visible)
+                }
+        }
+    }
+}
+
+enum Picks {
+    static let korea = [
+        Show(id: "tt10850932", name: "Crash Landing on You"),
+        Show(id: "tt27668559", name: "Queen of Tears"),
+        Show(id: "tt12867810", name: "Start-Up"),
+        Show(id: "tt7923710", name: "My Mister"),
+        Show(id: "tt10220588", name: "Hotel del Luna")]
+    static let china = [
+        Show(id: "tt10542576", name: "The Untamed"),
+        Show(id: "tt28071434", name: "Hidden Love"),
+        Show(id: "tt14922556", name: "Love Between Fairy and Devil"),
+        Show(id: "tt6483832", name: "Eternal Love")]
+    static let posters = Array(korea.dropFirst()) + china
 }
 
 struct Art: View {
     let show: Show
     var wide = false
     var body: some View {
-        let fallback = "https://images.metahub.space/poster/medium/" + show.id + "/img"
-        let url = API.secure((wide ? show.background : nil) ?? show.poster ?? fallback)
-        Rectangle().fill(LinearGradient(colors: [.purple.opacity(0.45), .night], startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay {
-                AsyncImage(url: url) { phase in
-                    if let image = phase.image { image.resizable().scaledToFill() }
-                    else if wide { Image("Dusk").resizable().scaledToFill() }
-                    else { Image(systemName: "moon.stars").font(.largeTitle).foregroundStyle(Color.peach) }
+        Color(white: 0.10).overlay {
+            if let index = Picks.posters.firstIndex(where: { $0.id == show.id }), !wide {
+                GeometryReader { geo in
+                    let w = geo.size.width
+                    let h = geo.size.height
+                    let scale = max(w * 4, h * 2) * 1.015
+                    Image("Reel").resizable().frame(width: scale, height: scale)
+                        .offset(x: w/2 - scale * (CGFloat(index % 4) + 0.5)/4,
+                                y: h/2 - scale * (CGFloat(index / 4) + 0.5)/2)
                 }
-            }.clipped()
+            } else if show.id == Picks.korea[0].id { Image("Snow").resizable().scaledToFill() }
+            else if show.id == Picks.china[2].id { Image("Moon").resizable().scaledToFill() }
+            else {
+                AsyncImage(url: API.secure((wide ? show.background : nil) ?? show.poster ?? "https://images.metahub.space/poster/medium/\(show.id)/img")) { phase in
+                    if let image = phase.image { image.resizable().scaledToFill() }
+                    else { Image("Dusk").resizable().scaledToFill() }
+                }
+            }
+        }.clipped().accessibilityHidden(true)
     }
 }
 struct Tile: View {
@@ -81,8 +143,10 @@ struct Tile: View {
     var body: some View {
         NavigationLink { Details(show: show) } label: {
             VStack(alignment: .leading, spacing: 9) {
-                Art(show: show).aspectRatio(2.0/3, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 16))
-                Text(show.name).font(.subheadline.weight(.semibold)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                Art(show: show).aspectRatio(0.69, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 13))
+                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(.white.opacity(0.11)))
+                Text(show.name).font(.subheadline.weight(.medium)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
             }
         }.buttonStyle(.plain)
     }
@@ -91,104 +155,169 @@ struct GridList: View {
     let shows: [Show]
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 143, maximum: 210), spacing: 16)], spacing: 22) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 135, maximum: 195), spacing: 14)], spacing: 18) {
                 ForEach(shows) { Tile(show: $0) }
-            }.padding()
+            }.padding(20).padding(.bottom, 95)
         }.background(Color.night).overlay {
-            if shows.isEmpty { ContentUnavailableView("Nema naslova", systemImage: "moon.stars", description: Text("Pretraži serije ili istraži katalog.")) }
+            if shows.isEmpty { ContentUnavailableView("Nema rezultata", systemImage: "magnifyingglass", description: Text("Pokušaj pretražiti izvorni naziv serije.")) }
+        }
+    }
+}
+struct Rail: View {
+    let title: String
+    let shows: [Show]
+    @Environment(\.horizontalSizeClass) private var size
+    var body: some View {
+        let inset: CGFloat = size == .regular ? 38 : 20
+        VStack(alignment: .leading, spacing: 13) {
+            NavigationLink { GridList(shows: shows).navigationTitle(title) } label: {
+                HStack { Text(title).font(.title2.bold()); Image(systemName: "chevron.right").font(.subheadline.bold()).foregroundStyle(.secondary) }
+            }.padding(.horizontal, inset)
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: 12) {
+                    ForEach(shows) { Tile(show: $0).frame(width: size == .regular ? 183 : 132) }
+                }.padding(.horizontal, inset)
+            }.scrollIndicators(.hidden)
+        }
+    }
+}
+struct SaveButton: View {
+    let show: Show
+    @EnvironmentObject var library: Library
+    var body: some View {
+        let saved = library.saved.contains { $0.id == show.id }
+        Button {
+            if saved { library.saved.removeAll { $0.id == show.id } }
+            else { library.saved.insert(show.card, at: 0) }
+        } label: {
+            Image(systemName: saved ? "checkmark" : "plus").font(.title3.bold()).frame(width: 50, height: 50)
+                .background(.white.opacity(0.19), in: Circle()).contentTransition(.symbolEffect(.replace))
+        }.accessibilityLabel(saved ? "Ukloni iz biblioteke" : "Dodaj u biblioteku")
+    }
+}
+struct Spotlight: View {
+    @Environment(\.horizontalSizeClass) var size
+    let show: Show
+    let index: Int
+    var body: some View {
+        let large = size == .regular
+        ZStack(alignment: .bottom) {
+            Art(show: show, wide: true)
+            LinearGradient(stops: [.init(color: .black.opacity(0.32), location: 0), .init(color: .clear, location: 0.24), .init(color: .clear, location: 0.41), .init(color: .night.opacity(0.82), location: 0.82), .init(color: .night, location: 1)], startPoint: .top, endPoint: .bottom)
+            VStack(spacing: 12) {
+                Text(index == 0 ? "사랑의 불시착" : "苍兰诀").tracking(6).font(.subheadline.bold())
+                Text(index == 0 ? "Crash Landing\non You" : "Love Between\nFairy and Devil")
+                    .font(.system(size: large ? 59 : 41, weight: .semibold, design: .serif))
+                    .tracking(-1.3).multilineTextAlignment(.center).lineSpacing(-5).minimumScaleFactor(0.7)
+                Text(index == 0 ? "Koreja    ·    Romansa    ·    2019" : "Kina    ·    Fantazija    ·    2022")
+                    .font(.subheadline.weight(.medium)).foregroundStyle(.white.opacity(0.84))
+                HStack(spacing: 12) {
+                    NavigationLink { Details(show: show) } label: {
+                        Label("Pogledaj epizode", systemImage: "play.fill")
+                            .font(.headline).frame(width: large ? 264 : 223, height: 50)
+                            .foregroundStyle(.black).background(.white, in: Capsule())
+                    }
+                    SaveButton(show: show)
+                }.padding(.top, 6)
+            }.shadow(color: .black.opacity(0.25), radius: 7).padding(.bottom, 42)
+        }
+    }
+}
+struct ContinueRail: View {
+    @EnvironmentObject var library: Library
+    var body: some View {
+        if !library.recent.isEmpty {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Nastavi gledati").font(.title2.bold()).padding(.horizontal, 20)
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 15) {
+                        ForEach(library.recent) { item in
+                            NavigationLink { Sources(show: item.show, episode: item.episode) } label: {
+                                Art(show: item.show, wide: true).frame(width: 266, height: 150)
+                                    .overlay(LinearGradient(colors: [.clear,.black.opacity(0.88)], startPoint: .top, endPoint: .bottom))
+                                    .overlay(alignment: .bottomLeading) {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            Text(item.show.name).font(.headline).lineLimit(1)
+                                            Text(item.episode.label).font(.caption)
+                                            ProgressView(value: item.seconds / max(item.duration, item.seconds, 1))
+                                        }.padding(14)
+                                    }.clipShape(RoundedRectangle(cornerRadius: 15))
+                            }.contextMenu {
+                                Button("Ukloni iz nastavka", role: .destructive) { library.recent.removeAll { $0.id == item.id } }
+                            }
+                        }
+                    }.padding(.horizontal, 20)
+                }.scrollIndicators(.hidden)
+            }.padding(.bottom, 22)
         }
     }
 }
 struct Home: View {
+    @Binding var settings: Bool
+    @State private var page = 0
     @EnvironmentObject var library: Library
-    @Environment(\.horizontalSizeClass) private var size
-    @State private var region = 0
-    @State private var feature: Show?
-    @State private var featuredIndex = 0
-    let korea = [Show(id: "tt10850932", name: "Crash Landing on You"),
-        Show(id: "tt24640580", name: "Queen of Tears"), Show(id: "tt12867810", name: "Start-Up"),
-        Show(id: "tt7923710", name: "My Mister"), Show(id: "tt10220588", name: "Hotel del Luna")]
-    let china = [Show(id: "tt10542576", name: "The Untamed"), Show(id: "tt28071434", name: "Hidden Love"),
-        Show(id: "tt14922556", name: "Love Between Fairy and Devil"), Show(id: "tt6483832", name: "Eternal Love")]
     var body: some View {
-        let picks = region == 0 ? korea : china
-        let pick = picks[featuredIndex % picks.count]
-        let hero = feature?.name.lowercased() == pick.name.lowercased() ? (feature ?? pick) : pick
-        ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
-                HStack {
-                    Label("Luma", systemImage: "moon.stars.fill").font(.system(.title, design: .serif).bold()).foregroundStyle(Color.peach)
-                    Spacer()
-                    Picker("Regija", selection: $region) {
-                        Text("K-drama").tag(0)
-                        Text("C-drama").tag(1)
-                    }.pickerStyle(.segmented).frame(maxWidth: 210)
-                }
-                VStack(alignment: .leading) {
-                    Spacer()
-                    Text("IZBOR VEČERI").font(.caption.bold()).tracking(3).foregroundStyle(Color.peach)
-                    Text(hero.name).font(.system(size: size == .regular ? 50 : 36, weight: .bold, design: .serif)).lineLimit(3).minimumScaleFactor(0.65)
-                    HStack {
-                        NavigationLink { Details(show: hero) } label: {
-                            Label("Epizode", systemImage: "play.fill").font(.headline).padding(.horizontal, 22).padding(.vertical, 13).background(Color.peach, in: Capsule()).foregroundStyle(.black)
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 0) {
+                    TabView(selection: $page) {
+                        Spotlight(show: Picks.korea[0], index: 0).tag(0)
+                        Spotlight(show: Picks.china[2], index: 1).tag(1)
+                    }.tabViewStyle(.page(indexDisplayMode: .never))
+                        .frame(height: min(815, max(465, (geo.size.height + geo.safeAreaInsets.top) * 0.695)))
+                        .overlay(alignment: .bottom) {
+                            HStack(spacing: 6) {
+                                ForEach(0..<2, id: \.self) { n in
+                                    Capsule().fill(.white.opacity(n == page ? 1 : 0.32)).frame(width: n == page ? 20 : 6, height: 6)
+                                }
+                            }.padding(.bottom, 16)
                         }
-                        Spacer()
-                        Button { featuredIndex += 1 } label: {
-                            Image(systemName: "arrow.right").padding(15).background(.thinMaterial, in: Circle())
-                        }.accessibilityLabel("Sljedeća preporuka")
-                    }
-                }.padding(24).frame(maxWidth: .infinity).frame(height: size == .regular ? 460 : 395)
-                    .background(LinearGradient(colors: [.clear, .black.opacity(0.1), .black.opacity(0.95)], startPoint: .top, endPoint: .bottom))
-                    .background(Art(show: hero, wide: true)).clipShape(RoundedRectangle(cornerRadius: 30))
-                    .task(id: pick.id) {
-                        let value = try? await API.details(pick)
-                        if !Task.isCancelled { feature = value }
-                    }
-                if !library.recent.isEmpty {
-                    Text("Nastavi gledati").font(.title2.bold())
-                    ScrollView(.horizontal) {
-                        LazyHStack {
-                            ForEach(library.recent) { item in
-                                NavigationLink { Sources(show: item.show, episode: item.episode) } label: {
-                                    HStack {
-                                        Art(show: item.show).frame(width: 64, height: 88).clipShape(RoundedRectangle(cornerRadius: 10))
-                                        VStack(alignment: .leading) {
-                                            Text(item.show.name).font(.headline).lineLimit(1)
-                                            Text(item.episode.label).foregroundStyle(.secondary)
-                                            ProgressView(value: item.seconds / max(item.duration, item.seconds, 1))
-                                        }
-                                    }.padding(10).frame(width: 275).background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
-                                }.buttonStyle(.plain)
-                            }
-                        }
-                    }
-                }
-                Text(region == 0 ? "Iz Koreje" : "Iz Kine").font(.title2.bold())
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 14) {
-                        ForEach(picks) { Tile(show: $0).frame(width: size == .regular ? 175 : 137) }
-                    }
-                }
-                ForEach(library.addons) { addon in
-                    ForEach((addon.manifest.catalogs ?? []).filter { $0.type == "series" }, id: \.id) { catalog in
-                        NavigationLink { CatalogPage(addon: addon, catalog: catalog) } label: {
+                        .overlay(alignment: .top) {
                             HStack {
-                                Text(catalog.name ?? catalog.id).font(.headline)
+                                Text("luma").font(.system(size: 32, weight: .heavy, design: .rounded)).tracking(-1.7)
                                 Spacer()
-                                Text(addon.manifest.name).font(.caption)
-                                Image(systemName: "chevron.right")
-                            }.padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                                Button { settings = true } label: {
+                                    Image(systemName: "gearshape.fill").frame(width: 43, height: 43).background(.ultraThinMaterial, in: Circle())
+                                }.accessibilityLabel("Postavke")
+                            }.shadow(radius: 6).padding(.horizontal, 22).padding(.top, geo.safeAreaInsets.top + 6)
+                        }
+                    ContinueRail()
+                    Rail(title: page == 0 ? "Korejske drame" : "Kineske drame", shows: page == 0 ? Array(Picks.korea.dropFirst()) : Picks.china)
+                    Rail(title: page == 0 ? "Kineske drame" : "Korejske drame", shows: page == 0 ? Picks.china : Picks.korea)
+                    if !library.saved.isEmpty { Rail(title: "Moja lista", shows: library.saved) }
+                    ForEach(library.addons) { addon in
+                        ForEach((addon.manifest.catalogs ?? []).filter { $0.type == "series" }, id: \.id) { catalog in
+                            NavigationLink { CatalogPage(addon: addon, catalog: catalog) } label: {
+                                HStack { Text(catalog.name ?? catalog.id).font(.headline); Spacer(); Text(addon.manifest.name); Image(systemName: "chevron.right") }
+                                    .padding().background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
+                            }.padding(.horizontal).padding(.bottom, 10)
                         }
                     }
-                }
-                if library.addons.isEmpty {
-                    NavigationLink { SettingsPage() } label: { Label("Dodaj Stremio izvor za gledanje", systemImage: "plus.circle") }
-                }
-            }.padding(18).frame(maxWidth: 1100)
-        }.scrollIndicators(.hidden).background(Color.night).toolbar(.hidden, for: .navigationBar)
+                }.padding(.bottom, 110)
+            }.scrollIndicators(.hidden).ignoresSafeArea(edges: .top)
+        }
     }
 }
-
+struct CollectionPage: View {
+    @Binding var settings: Bool
+    @EnvironmentObject var library: Library
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack {
+                    Text("Biblioteka").font(.largeTitle.bold())
+                    Spacer()
+                    Button { settings = true } label: { Image(systemName: "gearshape.fill").font(.title2).frame(width: 44,height: 44) }
+                }.padding(.horizontal, 20)
+                ContinueRail()
+                if library.saved.isEmpty {
+                    ContentUnavailableView("Spremi za poslije", systemImage: "plus.circle", description: Text("Dodirni + uz seriju i pronađi je ovdje."))
+                } else { Rail(title: "Moja lista", shows: library.saved) }
+                Rail(title: "Otkrij nešto novo", shows: [Picks.china[1], Picks.korea[2], Picks.korea[4], Picks.china[0]])
+            }.padding(.bottom, 110)
+        }
+    }
+}
 struct CatalogPage: View {
     let addon: Addon
     let catalog: Catalog
@@ -211,31 +340,32 @@ struct Search: View {
     @State private var results = [Show]()
     @State private var busy = false
     @State private var failed = false
+    @FocusState private var typing: Bool
     var body: some View {
-        Group {
+        VStack(alignment: .leading) {
+            Text("Pretraži").font(.largeTitle.bold()).padding(.horizontal, 20)
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Naslov serije", text: $query).focused($typing).autocorrectionDisabled().submitLabel(.search)
+                if !query.isEmpty { Button { query = "" } label: { Image(systemName: "xmark.circle.fill") } }
+            }.padding(14).background(.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 15)).padding(.horizontal, 20)
             if query.trimmingCharacters(in: .whitespacesAndNewlines).count < 2 {
-                ScrollView { VStack(spacing: 22) {
-                    Image("Dusk").resizable().scaledToFill().frame(height: 200)
-                        .clipShape(RoundedRectangle(cornerRadius: 26)).accessibilityHidden(true)
-                    Text("Što ti se gleda?").font(.system(.title, design: .serif).bold())
-                    Text("Pretraži serije po naslovu ili odaberi prijedlog.").foregroundStyle(.secondary)
-                    ForEach(["Lovely Runner", "Hidden Love", "The Glory", "The Double"], id: \.self) { title in
-                        Button { query = title } label: {
-                            HStack {
-                                Image(systemName: "magnifyingglass")
-                                Text(title)
-                                Spacer()
-                                Image(systemName: "arrow.up.left")
-                            }.padding(.horizontal)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        Text("Popularne pretrage").font(.title2.bold())
+                        ForEach(["Lovely Runner", "Hidden Love", "The Glory", "The Double"], id: \.self) { title in
+                            Button { typing = false; query = title } label: {
+                                HStack { Image(systemName: "arrow.up.right").foregroundStyle(.secondary); Text(title); Spacer() }.frame(height: 30)
+                            }
                         }
-                    }
-                }.padding().frame(maxWidth: 600) }
+                    }.padding(20)
+                    Rail(title: "Za tvoju večer", shows: [Picks.china[0], Picks.korea[3], Picks.china[3], Picks.korea[4]])
+                }.padding(.bottom, 85)
             }
-            else if busy { ProgressView() }
+            else if busy { ProgressView().frame(maxWidth: .infinity,maxHeight: .infinity) }
             else if failed { ContentUnavailableView("Cinemeta nije dostupna", systemImage: "wifi.exclamationmark") }
             else { GridList(shows: results) }
-        }.navigationTitle("Pretraži").searchable(text: $query, prompt: "Naziv serije")
-            .task(id: query) {
+        }.task(id: query) {
                 let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
                 failed = false
                 guard text.count >= 2 else { results = []; busy = false; return }
