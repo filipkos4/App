@@ -70,6 +70,7 @@ struct Art: View {
             .overlay {
                 AsyncImage(url: url) { phase in
                     if let image = phase.image { image.resizable().scaledToFill() }
+                    else if wide { Image("Dusk").resizable().scaledToFill() }
                     else { Image(systemName: "moon.stars").font(.largeTitle).foregroundStyle(Color.peach) }
                 }
             }.clipped()
@@ -212,7 +213,25 @@ struct Search: View {
     @State private var failed = false
     var body: some View {
         Group {
-            if busy { ProgressView() }
+            if query.trimmingCharacters(in: .whitespacesAndNewlines).count < 2 {
+                ScrollView { VStack(spacing: 22) {
+                    Image("Dusk").resizable().scaledToFill().frame(height: 200)
+                        .clipShape(RoundedRectangle(cornerRadius: 26)).accessibilityHidden(true)
+                    Text("Što ti se gleda?").font(.system(.title, design: .serif).bold())
+                    Text("Pretraži serije po naslovu ili odaberi prijedlog.").foregroundStyle(.secondary)
+                    ForEach(["Lovely Runner", "Hidden Love", "The Glory", "The Double"], id: \.self) { title in
+                        Button { query = title } label: {
+                            HStack {
+                                Image(systemName: "magnifyingglass")
+                                Text(title)
+                                Spacer()
+                                Image(systemName: "arrow.up.left")
+                            }.padding(.horizontal)
+                        }
+                    }
+                }.padding().frame(maxWidth: 600) }
+            }
+            else if busy { ProgressView() }
             else if failed { ContentUnavailableView("Cinemeta nije dostupna", systemImage: "wifi.exclamationmark") }
             else { GridList(shows: results) }
         }.navigationTitle("Pretraži").searchable(text: $query, prompt: "Naziv serije")

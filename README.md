@@ -4,7 +4,7 @@ Osobna aplikacija za serije za iPhone i iPad s iOS-om 17 ili novijim. SwiftUI, A
 
 ## Nepotpisani IPA
 
-1. Prenesi projekt u svoj repozitorij na GitHubu, uključujući skrivenu mapu `.github`. Za privatnu aplikaciju koristi privatni repozitorij. GitHub Actions mora biti omogućen. Izrada na macOS-u može trošiti plaćene minute.
+1. Projekt je na GitHubu. Za novu izradu GitHub Actions mora biti omogućen.
 2. Nakon pusha otvori **Actions → Luma unsigned IPA**. Postupak se može pokrenuti i preko **Run workflow**.
 3. Nakon uspješne izrade preuzmi **Artifacts → Luma-unsigned**. U Datotekama raspakiraj ZIP samo jednom i uvezi **Luma.ipa** u Feather.
 4. Odaberi svoj certifikat i odgovarajući provisioning profil, potpiši i instaliraj. Za sljedeće verzije koristi isti Team i Bundle ID radi pristupa Keychainu. Sama nepotpisana datoteka ne može se instalirati.
